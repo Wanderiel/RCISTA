@@ -1,10 +1,14 @@
 using ApplicationCore.Interfaces;
 using ApplicationCore.Services;
 using FluentValidation;
+using Infrastructure.Autorization;
 using Infrastructure.Contexts;
 using Infrastructure.Repositories;
 using Infrastructure.Security;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
+using System.Text;
 using WebApp.Handling;
 using WebApp.Validators;
 
@@ -12,12 +16,38 @@ const string PROFILE_LOCAL = "local";
 
 var builder = WebApplication.CreateBuilder(args);
 
+builder.Services.Configure<JwtOptions>(
+    builder.Configuration.GetSection(JwtOptions.SECTIONNAME));
+
+builder.Services.AddAuthentication(options =>
+{
+    options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
+    options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
+})
+.AddJwtBearer(options =>
+{
+    JwtOptions jwt = builder.Configuration.GetSection(JwtOptions.SECTIONNAME).Get<JwtOptions>()!;
+
+    options.TokenValidationParameters = new TokenValidationParameters
+    {
+        ValidateIssuer = true,
+        ValidIssuer = jwt.Issuer,
+        ValidateAudience = true,
+        ValidAudience = jwt.Audience,
+        ValidateLifetime = true,
+        ValidateIssuerSigningKey = true,
+        IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt.SecretKey)),
+        ClockSkew = TimeSpan.Zero
+    };
+});
+
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 builder.Services.AddLogging();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProblemDetails();
 builder.Services.AddSwaggerGen();
+builder.Services.AddAuthorization();
 
 if (builder.Environment.EnvironmentName == PROFILE_LOCAL)
     builder.Configuration.AddUserSecrets<Program>();
@@ -32,6 +62,7 @@ builder.Services.AddScoped<UserService>();
 builder.Services.AddScoped<IUserLookup, UserLookupService>();
 builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<IPasswordHasher, PasswordHasher>();
+builder.Services.AddScoped<IIJwtTokenGenerator, JwtTokenGenerator>();
 builder.Services.AddScoped<IWorkstationRepository, WorkstationRepository>();
 builder.Services.AddScoped<WorkstationService>();
 builder.Services.AddScoped<IWsHistoryRepository, WsHistoryRepository>();
@@ -54,6 +85,7 @@ if (app.Environment.IsDevelopment() || app.Environment.EnvironmentName == PROFIL
 
 app.UseExceptionHandler();
 app.UseHttpsRedirection();
+app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
 

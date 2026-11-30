@@ -18,6 +18,8 @@ public class GlobalExceptionHandler : IExceptionHandler
     {
         (int statusCode, string? title) = exception switch
         {
+            InvalidLoginException =>
+                (StatusCodes.Status400BadRequest, "Неверное имя пользователя или пароль."),
             MissingUserException =>
                 (StatusCodes.Status404NotFound, "Пользователь не найден."),
             MissingWorksationException =>

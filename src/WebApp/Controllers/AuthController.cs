@@ -34,9 +34,8 @@ public class AuthController : Controller
     [HttpPost("login")]
     public async Task<IActionResult> Login([FromBody] LoginUserDto loginUser, CancellationToken cancellationToken = default)
     {
-        if (await _service.Login(loginUser, cancellationToken) == false)
-            return BadRequest("Неверное имя пользователя или пароль.");
+        string token = await _service.Login(loginUser, cancellationToken);
 
-        return Ok("Добро пожаловать!");
+        return Ok(token);
     }
 }
