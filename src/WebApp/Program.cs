@@ -8,6 +8,7 @@ using Infrastructure.Security;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using Microsoft.OpenApi;
 using System.Text;
 using WebApp.Handling;
 using WebApp.Validators;
@@ -41,12 +42,33 @@ builder.Services.AddAuthentication(options =>
     };
 });
 
+if (builder.Environment.IsProduction() == false)
+{
+    builder.Services.AddSwaggerGen(sgo =>
+    {
+        OpenApiSecurityScheme securityScheme = new OpenApiSecurityScheme()
+        {
+            Name = "Authorization",
+            Description = "Enter 'Bearer {token}'",
+            In = ParameterLocation.Header,
+            Type = SecuritySchemeType.Http,
+            Scheme = "bearer",
+            BearerFormat = "JWT",
+        };
+
+        sgo.AddSecurityDefinition("bearer", securityScheme);
+        sgo.AddSecurityRequirement(doc => new OpenApiSecurityRequirement
+        {
+            [new OpenApiSecuritySchemeReference("bearer", doc)] = []
+        });
+    });
+}
+
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 builder.Services.AddLogging();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProblemDetails();
-builder.Services.AddSwaggerGen();
 builder.Services.AddAuthorization();
 
 if (builder.Environment.EnvironmentName == PROFILE_LOCAL)
