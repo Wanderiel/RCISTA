@@ -9,5 +9,4 @@ public class TaskRequest
     public required List<int> AddedDiskIds { get; set; } = [];
     public required List<int> RemovedDiskIds { get; set; } = [];
     public string? Remarks { get; set; } = string.Empty;
-
 }
